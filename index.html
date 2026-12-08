@@ -1,0 +1,3435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ドーパミンタイピング</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #020617, #0f172a, #1e293b);
+      color: white;
+      font-family: "Yu Gothic", sans-serif;
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    #fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #screenFlash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle, rgba(255, 215, 0, 0.35), rgba(0, 255, 255, 0.15), transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    .flash-active {
+      animation: screenFlashAnim 0.8s ease-out forwards;
+    }
+
+    .flash-mega {
+      background: radial-gradient(circle, rgba(255, 0, 255, 0.5), rgba(255, 215, 0, 0.45), rgba(0, 255, 255, 0.35), transparent 75%) !important;
+      animation: screenMegaAnim 1.4s ease-out forwards;
+    }
+
+    @keyframes screenFlashAnim {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    @keyframes screenMegaAnim {
+      0% { opacity: 1; filter: hue-rotate(0deg); }
+      50% { opacity: 0.85; filter: hue-rotate(180deg); }
+      100% { opacity: 0; filter: hue-rotate(360deg); }
+    }
+
+    /* ネオンサイバー風ロゴデザイン */
+    .game-logo {
+      text-align: center;
+      font-size: 52px;
+      font-weight: 900;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #00ffff, #ff00ff, #ffd700);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 15px rgba(0, 255, 255, 0.6)) drop-shadow(0 0 30px rgba(255, 0, 255, 0.4));
+      letter-spacing: 2px;
+    }
+
+    .account-bar {
+      max-width: 920px;
+      margin: 0 auto 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(0, 255, 255, 0.3);
+      border-radius: 16px;
+      padding: 10px 18px;
+      backdrop-filter: blur(10px);
+    }
+
+    .account-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+
+    .account-badge {
+      background: rgba(0, 255, 255, 0.15);
+      border: 1px solid #00ffff;
+      color: #00ffff;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+
+    .account-badge.guest {
+      background: rgba(148, 163, 184, 0.15);
+      border-color: #94a3b8;
+      color: #cbd5e1;
+    }
+
+    .save-indicator {
+      font-size: 12px;
+      color: #4ade80;
+    }
+
+    .account-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .acc-btn {
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .acc-btn:hover {
+      border-color: #00ffff;
+      background: rgba(0, 255, 255, 0.15);
+    }
+
+    .acc-btn.primary {
+      background: #00ffff;
+      color: #020617;
+      border-color: #00ffff;
+    }
+
+    .acc-btn.primary:hover {
+      background: #38bdf8;
+    }
+
+    .acc-btn.sound-on {
+      border-color: #22c55e;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    .acc-btn.sound-off {
+      border-color: #94a3b8;
+      color: #94a3b8;
+      background: rgba(148, 163, 184, 0.1);
+    }
+
+    .acc-btn.logout {
+      border-color: #f43f5e;
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.15);
+    }
+
+    .acc-btn.logout:hover {
+      background: #f43f5e;
+      color: white;
+    }
+
+    #authOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1010;
+    }
+
+    .auth-box {
+      background: linear-gradient(145deg, #0f172a, #1e293b);
+      border: 2px solid #00ffff;
+      box-shadow: 0 0 35px rgba(0, 255, 255, 0.4);
+      border-radius: 24px;
+      padding: 32px;
+      max-width: 440px;
+      width: 92%;
+      text-align: center;
+    }
+
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: rgba(2, 6, 23, 0.6);
+      padding: 6px;
+      border-radius: 14px;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .auth-tab.active {
+      background: #00ffff;
+      color: #020617;
+    }
+
+    .auth-field {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+
+    .auth-field label {
+      display: block;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border-radius: 12px;
+      border: 2px solid rgba(0, 255, 255, 0.4);
+      background: #020617;
+      color: white;
+      outline: none;
+      user-select: text;
+    }
+
+    .auth-input:focus {
+      border-color: #00ffff;
+    }
+
+    #authError {
+      color: #fda4af;
+      font-size: 13px;
+      min-height: 20px;
+      margin-bottom: 12px;
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 18px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #00ffff, #38bdf8);
+      color: #020617;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .auth-close-btn {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
+    .saved-users-area {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      text-align: left;
+    }
+
+    .saved-users-title {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .saved-user-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .user-chip-btn {
+      padding: 5px 12px;
+      font-size: 13px;
+      border-radius: 20px;
+      border: 1px solid rgba(0, 255, 255, 0.4);
+      background: rgba(0, 255, 255, 0.1);
+      color: #00ffff;
+      cursor: pointer;
+    }
+
+    .user-chip-btn:hover {
+      background: #00ffff;
+      color: #020617;
+    }
+
+    #lobbyScreen {
+      max-width: 920px;
+      margin: 0 auto 20px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(0, 255, 255, 0.35);
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.2);
+      border-radius: 28px;
+      padding: 36px 35px;
+      text-align: center;
+      position: relative;
+      z-index: 10;
+    }
+
+    .lobby-subtitle {
+      color: #94a3b8;
+      font-size: 16px;
+      letter-spacing: 2px;
+      margin-bottom: 22px;
+    }
+
+    .lobby-section-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #38bdf8;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+
+    .mode-selector {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .mode-btn {
+      width: auto;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .mode-btn:hover {
+      border-color: #00ffff;
+      color: white;
+      transform: translateY(-2px);
+    }
+
+    .mode-btn.active[data-mode="easy"] {
+      background: #22c55e;
+      color: #020617;
+      border-color: #22c55e;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+    }
+
+    .mode-btn.active[data-mode="normal"] {
+      background: #00ffff;
+      color: #020617;
+      border-color: #00ffff;
+      box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+    }
+
+    .mode-btn.active[data-mode="hard"] {
+      background: #f43f5e;
+      color: white;
+      border-color: #f43f5e;
+      box-shadow: 0 0 20px rgba(244, 63, 94, 0.6);
+    }
+
+    .mode-btn.active[data-mode="custom"] {
+      background: #a855f7;
+      color: white;
+      border-color: #a855f7;
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.6);
+    }
+
+    .lobby-rank-box {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 16px 24px;
+      margin: 0 auto 24px;
+      max-width: 540px;
+      border: 1px solid rgba(255, 215, 0, 0.25);
+    }
+
+    .rank-type-switch {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: rgba(2, 6, 23, 0.6);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .rank-type-btn {
+      flex: 1;
+      padding: 6px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .rank-type-btn.active {
+      background: #ffd700;
+      color: #020617;
+    }
+
+    .online-status-tag {
+      font-size: 11px;
+      margin-bottom: 8px;
+      color: #38bdf8;
+    }
+
+    .lobby-rank-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffd700;
+      margin-bottom: 10px;
+    }
+
+    .lobby-rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-align: left;
+      padding: 0 20px;
+    }
+
+    .rank-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 4px;
+    }
+
+    .reset-rank-btn {
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid #f43f5e;
+      color: #fda4af;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .reset-rank-btn:hover {
+      background: #f43f5e;
+      color: white;
+    }
+
+    #customPanel {
+      display: none;
+      background: rgba(168, 85, 247, 0.14);
+      border: 2px solid rgba(168, 85, 247, 0.5);
+      border-radius: 20px;
+      padding: 20px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .set-manager-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(216, 180, 254, 0.35);
+      margin-bottom: 14px;
+    }
+
+    .set-select-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .set-select-label {
+      font-size: 14px;
+      font-weight: bold;
+      color: #e9d5ff;
+    }
+
+    #customSetSelect {
+      padding: 8px 12px;
+      font-size: 15px;
+      font-weight: bold;
+      border-radius: 10px;
+      border: 2px solid #a855f7;
+      background: #020617;
+      color: #00ffff;
+      outline: none;
+      cursor: pointer;
+      min-width: 170px;
+    }
+
+    .set-action-btn {
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .set-action-btn:hover {
+      background: rgba(0, 255, 255, 0.2);
+      border-color: #00ffff;
+    }
+
+    .set-action-btn.new {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    .set-action-btn.new:hover {
+      background: #22c55e;
+      color: #020617;
+    }
+
+    .set-action-btn.del {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: #f43f5e;
+      color: #fda4af;
+    }
+
+    .set-action-btn.del:hover {
+      background: #f43f5e;
+      color: white;
+    }
+
+    .custom-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .custom-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #e9d5ff;
+    }
+
+    .custom-time-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 6px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(216, 180, 254, 0.4);
+      font-size: 14px;
+      color: #e9d5ff;
+    }
+
+    #customTimeInput {
+      width: 72px;
+      padding: 4px 8px;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid #a855f7;
+      background: #020617;
+      color: #00ffff;
+      outline: none;
+      user-select: text;
+    }
+
+    .custom-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .custom-input {
+      padding: 12px 14px;
+      font-size: 15px;
+      border-radius: 12px;
+      border: 2px solid rgba(168, 85, 247, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+      color: white;
+      outline: none;
+      user-select: text;
+    }
+
+    .custom-input:focus {
+      border-color: #d8b4fe;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.5);
+    }
+
+    .custom-add-btn {
+      padding: 12px 22px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      background: #a855f7;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .custom-add-btn:hover {
+      background: #9333ea;
+      transform: scale(1.03);
+    }
+
+    #customError {
+      color: #fda4af;
+      font-size: 13px;
+      margin-bottom: 10px;
+      min-height: 18px;
+    }
+
+    .custom-word-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .word-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+    }
+
+    .word-chip span {
+      cursor: pointer;
+    }
+
+    .word-chip span:hover {
+      color: #00ffff;
+      text-decoration: underline;
+    }
+
+    .word-chip.editing {
+      border-color: #ffd700;
+      background: rgba(255, 215, 0, 0.2);
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+    }
+
+    .word-chip small {
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .word-chip button {
+      background: none;
+      border: none;
+      color: #fda4af;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .word-chip button:hover {
+      color: #f43f5e;
+      transform: scale(1.2);
+    }
+
+    .lobby-start-btn {
+      width: 100%;
+      max-width: 460px;
+      padding: 22px;
+      font-size: 26px;
+      font-weight: 900;
+      cursor: pointer;
+      border: none;
+      border-radius: 18px;
+      background: linear-gradient(90deg, #00ffff, #38bdf8);
+      color: #020617;
+      box-shadow: 0 0 25px rgba(0, 255, 255, 0.5);
+      transition: 0.2s;
+    }
+
+    .lobby-start-btn:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 35px rgba(0, 255, 255, 0.8);
+    }
+
+    .backup-bar {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    #gameScreen {
+      display: none;
+    }
+
+    #countdownOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1005;
+      pointer-events: none;
+    }
+
+    .countdown-num {
+      font-size: 160px;
+      font-weight: 900;
+      color: #00ffff;
+      text-shadow: 0 0 20px #00ffff, 0 0 50px #00ffff, 0 0 90px #ff00ff;
+      animation: countZoom 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .countdown-go {
+      font-size: 140px;
+      color: #ffd700;
+      text-shadow: 0 0 20px #ffd700, 0 0 50px #ff4500, 0 0 90px #ff00ff;
+    }
+
+    @keyframes countZoom {
+      0% { opacity: 0; transform: scale(2.4); }
+      25% { opacity: 1; transform: scale(1.0); }
+      80% { opacity: 1; transform: scale(0.95); }
+      100% { opacity: 0; transform: scale(0.6); }
+    }
+
+    #resultOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 990;
+    }
+
+    .result-box {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.95));
+      border: 3px solid #00ffff;
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.5), inset 0 0 25px rgba(0, 255, 255, 0.2);
+      border-radius: 28px;
+      padding: 36px 40px;
+      text-align: center;
+      max-width: 560px;
+      width: 92%;
+      animation: resultPop 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes resultPop {
+      0% { opacity: 0; transform: scale(0.5) translateY(30px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .result-title {
+      font-size: 42px;
+      font-weight: 900;
+      color: #00ffff;
+      text-shadow: 0 0 15px #00ffff;
+      margin-bottom: 10px;
+    }
+
+    .new-record-badge {
+      display: none;
+      font-size: 24px;
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 0 15px #ffd700, 0 0 30px #ff00ff;
+      margin-bottom: 15px;
+      animation: pulseGlow 0.8s infinite alternate;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    .result-rank-circle {
+      width: 105px;
+      height: 105px;
+      margin: 12px auto 18px;
+      border-radius: 50%;
+      border: 4px solid #ffd700;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(255, 215, 0, 0.12);
+      box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+    }
+
+    .result-rank-label {
+      font-size: 12px;
+      color: #cbd5e1;
+      letter-spacing: 2px;
+    }
+
+    .result-rank-letter {
+      font-size: 54px;
+      font-weight: 900;
+      color: #ffd700;
+      line-height: 1;
+      text-shadow: 0 0 20px #ffd700;
+    }
+
+    .result-score-val {
+      font-size: 46px;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 18px;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 14px;
+      border-radius: 14px;
+    }
+
+    .result-stat-item span {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .result-stat-item strong {
+      font-size: 20px;
+      color: #38bdf8;
+    }
+
+    .result-btn-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .result-btn {
+      flex: 1;
+      padding: 16px;
+      font-size: 17px;
+      font-weight: bold;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .result-btn.retry {
+      background: #00ffff;
+      color: #020617;
+    }
+
+    .result-btn.lobby {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+    }
+
+    .result-btn:hover {
+      transform: scale(1.04);
+    }
+
+    .milestone-banner {
+      position: fixed;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 64px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      white-space: nowrap;
+      color: #ffffff;
+      text-shadow: 0 0 15px #ffd700, 0 0 30px #ffd700, 0 0 50px #ff00ff, 0 0 80px #00ffff;
+      pointer-events: none;
+      z-index: 1000;
+      animation: milestonePop 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .milestone-banner.mega {
+      font-size: 76px;
+      color: #ffd700;
+      text-shadow: 0 0 20px #ffffff, 0 0 40px #ffd700, 0 0 70px #ff00ff, 0 0 110px #00ffff;
+      animation: milestoneMegaPop 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes milestonePop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(3deg); }
+      35% { transform: translate(-50%, -50%) scale(1.0) rotate(0deg); }
+      75% { opacity: 1; transform: translate(-50%, -55%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -90%) scale(1.3); }
+    }
+
+    @keyframes milestoneMegaPop {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.1) rotate(-12deg); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1.35) rotate(4deg); }
+      30% { transform: translate(-50%, -50%) scale(1.05) rotate(-2deg); }
+      45% { transform: translate(-50%, -50%) scale(1.15) rotate(0deg); }
+      80% { opacity: 1; transform: translate(-50%, -55%) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -100%) scale(1.4); }
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .rank-card {
+      background: rgba(255, 255, 255, .08);
+      backdrop-filter: blur(10px);
+      padding: 25px 20px;
+      border-radius: 20px;
+      box-shadow: 0 0 20px rgba(0, 255, 255, .15);
+    }
+
+    .rank-card h2 {
+      font-size: 20px;
+      margin-bottom: 6px;
+      text-align: center;
+      color: #ffd700;
+    }
+
+    .rank-user-tag {
+      text-align: center;
+      font-size: 12px;
+      color: #4ade80;
+      margin-bottom: 4px;
+    }
+
+    .rank-mode-tag {
+      text-align: center;
+      font-size: 13px;
+      color: #38bdf8;
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+    }
+
+    .rank-item {
+      font-size: 20px;
+      padding: 12px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .rank-item:last-child {
+      border-bottom: none;
+    }
+
+    .right-area {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .status {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      position: relative;
+      background: rgba(255, 255, 255, .08);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(0, 255, 255, .1);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .label {
+      font-size: 11px;
+      letter-spacing: 0.5px;
+      color: #cbd5e1;
+    }
+
+    .value {
+      font-size: 19px;
+      font-weight: bold;
+      margin-top: 4px;
+      transition: transform 0.12s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.12s;
+    }
+
+    .perfect-val {
+      color: #ffd700;
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    }
+
+    .kpm-val {
+      color: #38bdf8;
+    }
+
+    .bonus-sub {
+      font-size: 11px;
+      font-weight: bold;
+      color: #38bdf8;
+      margin-top: 2px;
+    }
+
+    #streakBadge {
+      display: inline-block;
+      min-height: 32px;
+      margin-bottom: 8px;
+      padding: 4px 18px;
+      border-radius: 20px;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #ffd700;
+      background: rgba(255, 215, 0, 0.15);
+      border: 1px solid rgba(255, 215, 0, 0.5);
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.35);
+      opacity: 0;
+      transform: scale(0.9);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    #streakBadge.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .score-pop {
+      transform: scale(1.6);
+      color: #ffd700;
+      text-shadow: 0 0 15px #ffd700, 0 0 30px #ff00ff;
+    }
+
+    .time-pop {
+      transform: scale(1.6);
+      color: #22c55e;
+      text-shadow: 0 0 15px #22c55e, 0 0 30px #00ffff;
+    }
+
+    .float-score {
+      position: absolute;
+      left: 50%;
+      top: -5px;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: 900;
+      color: #00ffff;
+      pointer-events: none;
+      white-space: nowrap;
+      text-shadow: 0 0 10px #00ffff, 0 0 20px #22c55e;
+      animation: floatUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 20;
+    }
+
+    .float-score.bonus {
+      color: #ffd700;
+      font-size: 32px;
+      text-shadow: 0 0 15px #ffd700, 0 0 30px #ff4500, 0 0 45px #ff00ff;
+      animation: floatUpBonus 1.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .float-time {
+      position: absolute;
+      left: 50%;
+      top: -5px;
+      transform: translateX(-50%);
+      font-size: 26px;
+      font-weight: 900;
+      color: #22c55e;
+      pointer-events: none;
+      white-space: nowrap;
+      text-shadow: 0 0 12px #22c55e, 0 0 25px #00ffff;
+      animation: floatUpBonus 1.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 20;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 5px) scale(0.8); }
+      40% { opacity: 1; transform: translate(-50%, -25px) scale(1.3); }
+      100% { opacity: 0; transform: translate(-50%, -55px) scale(1.0); }
+    }
+
+    @keyframes floatUpBonus {
+      0% { opacity: 1; transform: translate(-50%, 10px) scale(0.5) rotate(-5deg); }
+      30% { opacity: 1; transform: translate(-50%, -30px) scale(1.5) rotate(3deg); }
+      100% { opacity: 0; transform: translate(-50%, -80px) scale(1.2) rotate(0deg); }
+    }
+
+    .main-card {
+      background: rgba(255, 255, 255, .08);
+      backdrop-filter: blur(10px);
+      padding: 32px 30px 38px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      text-align: center;
+      border: 2px solid transparent;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .bonus-flash {
+      border-color: #ffd700 !important;
+      box-shadow: 0 0 40px rgba(255, 215, 0, 0.6), inset 0 0 25px rgba(255, 215, 0, 0.3) !important;
+      animation: cardShake 0.3s ease-in-out;
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(-4px, -2px) scale(1.015); }
+      50% { transform: translate(4px, 2px) scale(1.015); }
+      75% { transform: translate(-2px, 1px) scale(1.005); }
+    }
+
+    .current-title {
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    #jpWord {
+      font-size: 62px;
+      font-weight: bold;
+      color: #ffd700;
+      margin-bottom: 4px;
+      text-shadow: 0 0 20px #ffd700;
+      line-height: 1.25;
+    }
+
+    #kanaReading {
+      font-size: 20px;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+      min-height: 26px;
+      letter-spacing: 2px;
+    }
+
+    #guide {
+      font-size: 38px;
+      font-weight: bold;
+      word-break: break-all;
+      margin-bottom: 18px;
+      line-height: 1.6;
+      letter-spacing: 4px;
+      font-family: monospace;
+    }
+
+    .correct {
+      color: #22c55e;
+      text-shadow: 0 0 12px rgba(34, 197, 94, 0.8);
+    }
+
+    .next-char {
+      color: #ffd700;
+      text-decoration: underline;
+      text-underline-offset: 8px;
+      font-size: 46px;
+      text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+    }
+
+    .remaining {
+      color: #94a3b8;
+    }
+
+    #message {
+      height: 36px;
+      margin-top: 8px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .next-area {
+      margin-top: 22px;
+      padding: 16px 24px;
+      background: rgba(0, 255, 255, 0.1);
+      border: 2px solid rgba(0, 255, 255, 0.35);
+      border-radius: 15px;
+      display: inline-block;
+      min-width: 60%;
+    }
+
+    .next-label {
+      font-size: 18px;
+      font-weight: bold;
+      color: #00ffff;
+      letter-spacing: 2px;
+    }
+
+    #next1 {
+      font-size: 30px;
+      font-weight: bold;
+      color: #ffffff;
+      margin-left: 12px;
+    }
+
+    #next1Roma {
+      font-size: 20px;
+      color: #38bdf8;
+      margin-left: 12px;
+      font-family: monospace;
+    }
+
+    .key-guide-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(0, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+
+    .key-badge {
+      display: inline-block;
+      background: rgba(0, 255, 255, 0.15);
+      border: 1px solid #00ffff;
+      color: #00ffff;
+      font-family: monospace;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+
+    .key-badge.esc {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: #f43f5e;
+      color: #fda4af;
+    }
+
+    .back-lobby-btn {
+      background: rgba(244, 63, 94, 0.2);
+      border: 1px solid #f43f5e;
+      color: #fda4af;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .back-lobby-btn:hover {
+      background: #f43f5e;
+      color: white;
+    }
+
+    @media (max-width: 900px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .rank-card {
+        order: 2;
+      }
+
+      .right-area {
+        order: 1;
+      }
+
+      .status {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .custom-form {
+        grid-template-columns: 1fr;
+      }
+
+      #jpWord {
+        font-size: 40px;
+      }
+
+      #guide {
+        font-size: 26px;
+      }
+
+      .next-char {
+        font-size: 32px;
+      }
+
+      .next-area {
+        width: 100%;
+      }
+
+      .milestone-banner {
+        font-size: 36px;
+      }
+
+      .milestone-banner.mega {
+        font-size: 42px;
+      }
+
+      .countdown-num {
+        font-size: 110px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="screenFlash"></div>
+  <canvas id="fireworksCanvas"></canvas>
+  <div id="countdownOverlay"></div>
+
+  <div id="authOverlay">
+    <div class="auth-box">
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">ログイン</button>
+        <button id="tabRegister" class="auth-tab" onclick="switchAuthTab('register')">新規アカウント作成</button>
+      </div>
+
+      <div class="auth-field">
+        <label for="authUsername">プレイヤー名（ランキングに表示されます）</label>
+        <input type="text" id="authUsername" class="auth-input" placeholder="例：タイピング王" onkeydown="handleAuthKey(event)">
+      </div>
+
+      <div class="auth-field">
+        <label for="authPassword">パスワード（4文字以上・任意）</label>
+        <input type="password" id="authPassword" class="auth-input" placeholder="パスワード（空欄でもOK）" onkeydown="handleAuthKey(event)">
+      </div>
+
+      <div id="authError"></div>
+
+      <button id="authSubmitBtn" class="auth-submit-btn" onclick="submitAuth()">ログインする</button>
+      <button class="auth-close-btn" onclick="closeAuthModal()">キャンセル</button>
+
+      <div id="savedUsersArea" class="saved-users-area" style="display: none;">
+        <div class="saved-users-title">▼ 保存済みのプレイヤーから選ぶ：</div>
+        <div id="savedUserChips" class="saved-user-chips"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultOverlay">
+    <div class="result-box">
+      <div class="result-title">TIME UP!!</div>
+      <div id="newRecordBadge" class="new-record-badge">🎉 NEW RECORD!! 🎉</div>
+
+      <div class="result-rank-circle">
+        <span class="result-rank-label">RANK</span>
+        <span id="resultRank" class="result-rank-letter">S</span>
+      </div>
+
+      <div class="result-score-val"><span id="resultScore">0</span> <span style="font-size: 22px;">PTS</span></div>
+
+      <div class="result-stats">
+        <div class="result-stat-item">
+          <span>打鍵速度 (1分間あたり)</span>
+          <strong id="resultKpm">0 打/分</strong>
+        </div>
+        <div class="result-stat-item">
+          <span>正確率 (ACC)</span>
+          <strong id="resultAcc">100%</strong>
+        </div>
+        <div class="result-stat-item">
+          <span>最大連続PERFECT</span>
+          <strong id="resultMaxPerfect">0連続</strong>
+        </div>
+        <div class="result-stat-item">
+          <span>ミス数</span>
+          <strong id="resultMiss">0</strong>
+        </div>
+      </div>
+
+      <div class="result-btn-group">
+        <button class="result-btn retry" onclick="closeResultAndRetry()">もう一回 (Enter)</button>
+        <button class="result-btn lobby" onclick="returnToLobby()">モード選択へ戻る (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <h1 class="game-logo">⚡ ドーパミンタイピング</h1>
+
+    <div class="account-bar">
+      <div class="account-status">
+        <span id="accountBadge" class="account-badge guest">👤 ゲスト（自動保存中）</span>
+        <span id="saveIndicator" class="save-indicator">💾 端末に自動保存済み</span>
+      </div>
+      <div class="account-actions">
+        <button id="soundToggleBtn" class="acc-btn sound-on" onclick="toggleSound()">🔊 効果音 ON</button>
+        <button id="openLoginBtn" class="acc-btn primary" onclick="openAuthModal('login')">🔑 ログイン / 名前設定</button>
+        <button id="switchUserBtn" class="acc-btn" style="display: none;" onclick="openAuthModal('login')">🔄 ユーザー切替</button>
+        <button id="logoutBtn" class="acc-btn logout" style="display: none;" onclick="logoutUser()">ログアウト</button>
+      </div>
+    </div>
+
+    <div id="lobbyScreen">
+      <div class="lobby-subtitle">モードを選んでスタートしよう！</div>
+
+      <div class="lobby-section-title">▼ ゲームモード選択 ▼</div>
+      <div class="mode-selector">
+        <button class="mode-btn" data-mode="easy" onclick="selectMode('easy')">🌱 かんたん (30秒)</button>
+        <button class="mode-btn active" data-mode="normal" onclick="selectMode('normal')">⚡ ふつう (60秒)</button>
+        <button class="mode-btn" data-mode="hard" onclick="selectMode('hard')">🔥 むずかしい (45秒 / 1.5倍)</button>
+        <button class="mode-btn" data-mode="custom" id="customModeBtn" onclick="selectMode('custom')">✏️ MY単語 (60秒)</button>
+      </div>
+
+      <div id="customPanel">
+        <div class="set-manager-bar">
+          <div class="set-select-group">
+            <span class="set-select-label">📁 単語セット:</span>
+            <select id="customSetSelect" onchange="switchCustomSet(this.value)"></select>
+            <button class="set-action-btn new" onclick="createNewCustomSet()">＋ 新規セット</button>
+            <button class="set-action-btn" onclick="renameCurrentCustomSet()">✎ 名前変更</button>
+            <button class="set-action-btn del" onclick="deleteCurrentCustomSet()">🗑 削除</button>
+          </div>
+
+          <div class="custom-time-box">
+            <label for="customTimeInput">⏱ 制限時間:</label>
+            <input
+              type="number"
+              id="customTimeInput"
+              min="10"
+              max="300"
+              value="60"
+              onchange="updateCustomTime()"
+              onkeydown="handleCustomTimeKey(event)"
+            >
+            <span>秒</span>
+          </div>
+        </div>
+
+        <div class="custom-header">
+          <span class="custom-title">✏️ 単語を追加・編集（登録済みの単語をクリックで修正できます）</span>
+        </div>
+
+        <div class="custom-form">
+          <input
+            type="text"
+            id="customDisplayInput"
+            class="custom-input"
+            placeholder="表示文字（→ / Enter でふりがなへ）"
+            onkeydown="handleDisplayInputKey(event)"
+          >
+          <input
+            type="text"
+            id="customReadingInput"
+            class="custom-input"
+            placeholder="ふりがな（←で戻る / Enterで登録）"
+            onkeydown="handleReadingInputKey(event)"
+          >
+          <button id="customAddBtn" class="custom-add-btn" onclick="addCustomWord()">＋ 追加</button>
+        </div>
+        <div id="customError"></div>
+        <div id="customWordList" class="custom-word-list"></div>
+      </div>
+
+      <div class="lobby-rank-box">
+        <div class="rank-type-switch">
+          <button id="rankTabPersonal" class="rank-type-btn active" onclick="switchRankType('personal')">👑 個人レコード</button>
+          <button id="rankTabGlobal" class="rank-type-btn" onclick="switchRankType('global')">🌍 みんなのランキング</button>
+        </div>
+        <div id="onlineStatusTag" class="online-status-tag"></div>
+        <div class="lobby-rank-title" id="lobbyRankTitle">🏆 ハイスコア [ ふつうモード ]</div>
+        <div id="lobbyRankContainer" class="lobby-rank-list">
+          <div class="rank-row"><span>1位: ---</span><span>- PTS</span></div>
+          <div class="rank-row"><span>2位: ---</span><span>- PTS</span></div>
+          <div class="rank-row"><span>3位: ---</span><span>- PTS</span></div>
+        </div>
+        <button id="resetRankBtn" class="reset-rank-btn" onclick="resetCurrentRanking()">🗑 個人記録をリセット</button>
+      </div>
+
+      <button class="lobby-start-btn" onclick="startFromLobby()">ゲームスタート (Enter / Space)</button>
+
+      <div class="backup-bar">
+        <span>📦 データのバックアップ・引っ越し：</span>
+        <button class="acc-btn" onclick="exportUserData()">⬇ データを保存（書き出し）</button>
+        <button class="acc-btn" onclick="document.getElementById('importFileInput').click()">⬆ データを復元（読み込み）</button>
+        <input type="file" id="importFileInput" accept=".json" style="display: none;" onchange="importUserData(event)">
+      </div>
+    </div>
+
+    <div id="gameScreen">
+      <div class="game-layout">
+        <div class="rank-card">
+          <h2>🏆 ハイスコア</h2>
+          <div id="rankUserTag" class="rank-user-tag">プレイヤー: ゲスト</div>
+          <div id="rankModeTag" class="rank-mode-tag">[ ふつうモード ]</div>
+          <div id="rank1" class="rank-item">1位 : ---</div>
+          <div id="rank2" class="rank-item">2位 : ---</div>
+          <div id="rank3" class="rank-item">3位 : ---</div>
+        </div>
+
+        <div class="right-area">
+          <div class="status">
+            <div class="card" id="scoreCard">
+              <div class="label">SCORE</div>
+              <div id="score" class="value">0</div>
+            </div>
+            <div class="card">
+              <div class="label">PERFECT連続</div>
+              <div id="perfect" class="value perfect-val">0連続</div>
+              <div id="bonusDisplay" class="bonus-sub">NEXT +10</div>
+            </div>
+            <div class="card">
+              <div class="label">MISS</div>
+              <div id="miss" class="value">0</div>
+            </div>
+            <div class="card">
+              <div class="label">ACC</div>
+              <div id="accuracy" class="value">100%</div>
+            </div>
+            <div class="card">
+              <div class="label">SPEED</div>
+              <div id="kpm" class="value kpm-val">0<span style="font-size:11px;">打/分</span></div>
+            </div>
+            <div class="card" id="timeCard">
+              <div class="label">TIME</div>
+              <div id="time" class="value">60</div>
+            </div>
+          </div>
+
+          <div class="main-card" id="mainCard">
+            <div id="streakBadge">🔥 0連続パーフェクト中！ 🔥</div>
+            <div class="current-title">現在の問題</div>
+            <div id="jpWord">準備して！</div>
+            <div id="kanaReading"></div>
+            <div id="guide">まもなくスタート...</div>
+            <div id="message"></div>
+
+            <div class="next-area">
+              <span class="next-label">NEXT ➔</span>
+              <span id="next1">---</span>
+              <span id="next1Roma"></span>
+            </div>
+          </div>
+
+          <div class="key-guide-bar">
+            <div><span class="key-badge esc">Esc</span> モード選択・待機画面へ戻る</div>
+            <button class="back-lobby-btn" onclick="returnToLobby()">待機画面に戻る (Esc)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 🌍 GitHub Pages オンライン共通ランキング設定
+    // Firebase Realtime Database のURL（例: "https://your-app-default-rtdb.firebaseio.com"）を
+    // 下の "" の中に入れると、GitHub公開時に全プレイヤーとリアルタイムランキング共有できます！
+    // 空欄 "" のままでも、ローカル共通ランキングとして正常に動作します。
+    // =========================================================================
+    const FIREBASE_DB_URL = "";
+
+    // =========================================================================
+    // 🔊 効果音エンジン（Web Audio API - 外部ファイル不要）
+    // =========================================================================
+    let soundEnabled = true;
+    try {
+      const savedSound = localStorage.getItem("typing-sound-enabled");
+      if (savedSound !== null) soundEnabled = (savedSound === "true");
+    } catch (e) {}
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      try {
+        localStorage.setItem("typing-sound-enabled", soundEnabled);
+      } catch (e) {}
+      updateSoundButtonUI();
+      if (soundEnabled) playTone(880, "sine", 0.08, 0.15);
+    }
+
+    function updateSoundButtonUI() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (!btn) return;
+      if (soundEnabled) {
+        btn.textContent = "🔊 効果音 ON";
+        btn.className = "acc-btn sound-on";
+      } else {
+        btn.textContent = "🔇 効果音 OFF";
+        btn.className = "acc-btn sound-off";
+      }
+    }
+
+    function playTone(freq, type = "sine", duration = 0.08, volume = 0.15, slideTo = null) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      }
+
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    const SFX = {
+      type() {
+        // 軽快なクリッキー打鍵音
+        playTone(720 + Math.random() * 80, "triangle", 0.045, 0.14, 300);
+      },
+      miss() {
+        // 低いブザー音
+        playTone(150, "sawtooth", 0.14, 0.18, 95);
+      },
+      perfect(streak = 1) {
+        // 連続数に応じてピッチが上がる気持ちいい和音
+        const base = Math.min(523.25 * Math.pow(1.045, streak - 1), 1046.5);
+        playTone(base, "sine", 0.12, 0.16);
+        setTimeout(() => playTone(base * 1.25, "triangle", 0.16, 0.16), 45);
+      },
+      timeBonus() {
+        // 時間回復のキラリン音
+        playTone(1046.5, "sine", 0.1, 0.15);
+        setTimeout(() => playTone(1318.5, "sine", 0.18, 0.18), 60);
+      },
+      milestone(isMega = false) {
+        // 100点・500点達成ファンファーレ
+        const notes = isMega ? [523, 659, 784, 1046, 1318] : [523, 659, 784, 1046];
+        notes.forEach((n, idx) => {
+          setTimeout(() => playTone(n, "triangle", 0.22, 0.2), idx * 70);
+        });
+      },
+      countdown(isGo = false) {
+        if (isGo) {
+          playTone(880, "triangle", 0.28, 0.22);
+        } else {
+          playTone(440, "sine", 0.12, 0.16);
+        }
+      },
+      finish() {
+        const notes = [784, 659, 523, 392, 523];
+        notes.forEach((n, idx) => {
+          setTimeout(() => playTone(n, "triangle", 0.25, 0.2), idx * 110);
+        });
+      }
+    };
+
+    // =========================================================================
+    // ゲーム状態・ストレージ管理
+    // =========================================================================
+    let isPlaying = false;
+    let isCountingDown = false;
+    let isInLobby = true;
+    let rankViewType = "personal"; // "personal" or "global"
+
+    const USERS_STORAGE_KEY = "typing-ultimate-users-db";
+    const CURRENT_USER_KEY = "typing-ultimate-current-user";
+    const GLOBAL_RANK_KEY = "typing-ultimate-global-rank-db";
+
+    let currentUser = "guest";
+    try {
+      currentUser = localStorage.getItem(CURRENT_USER_KEY) || "guest";
+    } catch (e) {}
+
+    let authMode = "login";
+
+    const resultOverlay = document.getElementById("resultOverlay");
+    const countdownOverlay = document.getElementById("countdownOverlay");
+
+    function getUsersDB() {
+      try {
+        return JSON.parse(localStorage.getItem(USERS_STORAGE_KEY)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveUsersDB(db) {
+      try {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {}
+    }
+
+    function getGlobalRankDB() {
+      try {
+        return JSON.parse(localStorage.getItem(GLOBAL_RANK_KEY)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveGlobalRankDB(db) {
+      try {
+        localStorage.setItem(GLOBAL_RANK_KEY, JSON.stringify(db));
+      } catch (e) {}
+    }
+
+    function hashPassword(pw) {
+      if (!pw) return "";
+      let hash = 0;
+      for (let i = 0; i < pw.length; i++) {
+        hash = ((hash << 5) - hash) + pw.charCodeAt(i);
+        hash |= 0;
+      }
+      return "h_" + Math.abs(hash).toString(36);
+    }
+
+    function getUserPrefix() {
+      return `typing-user-${currentUser}-`;
+    }
+
+    function flashSaveIndicator(msg = "💾 自動保存しました") {
+      const el = document.getElementById("saveIndicator");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.color = "#00ffff";
+      setTimeout(() => {
+        el.textContent = "💾 端末に自動保存済み";
+        el.style.color = "#4ade80";
+      }, 1500);
+    }
+
+    function updateAccountUI() {
+      const badge = document.getElementById("accountBadge");
+      const openLoginBtn = document.getElementById("openLoginBtn");
+      const switchUserBtn = document.getElementById("switchUserBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+      const rankUserTag = document.getElementById("rankUserTag");
+
+      if (currentUser === "guest") {
+        badge.textContent = "👤 ゲスト（自動保存中）";
+        badge.className = "account-badge guest";
+        openLoginBtn.style.display = "inline-block";
+        switchUserBtn.style.display = "none";
+        logoutBtn.style.display = "none";
+        rankUserTag.textContent = "プレイヤー: ゲスト";
+      } else {
+        badge.textContent = `👑 ${currentUser} さん`;
+        badge.className = "account-badge";
+        openLoginBtn.style.display = "none";
+        switchUserBtn.style.display = "inline-block";
+        logoutBtn.style.display = "inline-block";
+        rankUserTag.textContent = `プレイヤー: ${currentUser}`;
+      }
+    }
+
+    function openAuthModal(tab = "login") {
+      if (isPlaying || isCountingDown) return;
+      switchAuthTab(tab);
+      renderSavedUserChips();
+      document.getElementById("authUsername").value = "";
+      document.getElementById("authPassword").value = "";
+      document.getElementById("authError").textContent = "";
+      document.getElementById("authOverlay").style.display = "flex";
+      document.getElementById("authUsername").focus();
+    }
+
+    function closeAuthModal() {
+      document.getElementById("authOverlay").style.display = "none";
+    }
+
+    function switchAuthTab(tab) {
+      authMode = tab;
+      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+      document.getElementById("tabRegister").classList.toggle("active", tab === "register");
+      document.getElementById("authSubmitBtn").textContent =
+        (tab === "login") ? "ログインする" : "アカウントを作成してログイン";
+      document.getElementById("authError").textContent = "";
+    }
+
+    function renderSavedUserChips() {
+      const db = getUsersDB();
+      const names = Object.keys(db);
+      const area = document.getElementById("savedUsersArea");
+      const container = document.getElementById("savedUserChips");
+
+      if (names.length === 0) {
+        area.style.display = "none";
+        return;
+      }
+
+      area.style.display = "block";
+      container.innerHTML = "";
+      names.forEach(name => {
+        const btn = document.createElement("button");
+        btn.className = "user-chip-btn";
+        btn.textContent = `👤 ${name}`;
+        btn.onclick = () => {
+          switchAuthTab("login");
+          document.getElementById("authUsername").value = name;
+          if (!db[name].passwordHash) {
+            completeLogin(name);
+          } else {
+            document.getElementById("authPassword").focus();
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function handleAuthKey(e) {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        submitAuth();
+      }
+    }
+
+    function submitAuth() {
+      const username = document.getElementById("authUsername").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const errorEl = document.getElementById("authError");
+
+      if (!username) {
+        errorEl.textContent = "プレイヤー名を入力してください。";
+        return;
+      }
+
+      if (username.length > 16) {
+        errorEl.textContent = "プレイヤー名は16文字以内で入力してください。";
+        return;
+      }
+
+      if (username === "guest" || username === "ゲスト") {
+        errorEl.textContent = "その名前は予約されているため使えません。";
+        return;
+      }
+
+      const db = getUsersDB();
+
+      if (authMode === "register") {
+        if (db[username]) {
+          errorEl.textContent = "そのプレイヤー名はすでに登録されています。「ログイン」タブからログインしてください。";
+          return;
+        }
+        db[username] = {
+          passwordHash: hashPassword(password),
+          createdAt: Date.now()
+        };
+        saveUsersDB(db);
+        completeLogin(username);
+        flashSaveIndicator(`🎉 「${username}」を作成しました！`);
+      } else {
+        if (!db[username]) {
+          errorEl.textContent = "アカウントが見つかりません。「新規アカウント作成」から作成してください。";
+          return;
+        }
+        if (db[username].passwordHash && db[username].passwordHash !== hashPassword(password)) {
+          errorEl.textContent = "パスワードが違います。";
+          return;
+        }
+        completeLogin(username);
+        flashSaveIndicator(`🔑 「${username}」でログインしました！`);
+      }
+    }
+
+    function completeLogin(username) {
+      currentUser = username;
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, currentUser);
+      } catch (e) {}
+      closeAuthModal();
+      reloadAllUserData();
+    }
+
+    function logoutUser() {
+      currentUser = "guest";
+      try {
+        localStorage.setItem(CURRENT_USER_KEY, "guest");
+      } catch (e) {}
+      reloadAllUserData();
+      flashSaveIndicator("👤 ゲストモードに切り替えました");
+    }
+
+    function reloadAllUserData() {
+      updateAccountUI();
+      customSets = loadCustomSets();
+      activeCustomSetId = loadActiveCustomSetId();
+      resetEditState();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+      renderCustomWords();
+      loadRanking();
+    }
+
+    function exportUserData() {
+      const prefix = getUserPrefix();
+      const backupObj = {
+        app: "TypingGameUltimate",
+        user: currentUser,
+        exportedAt: new Date().toISOString(),
+        data: {}
+      };
+
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key.startsWith(prefix)) {
+            backupObj.data[key.slice(prefix.length)] = localStorage.getItem(key);
+          }
+        }
+      } catch (e) {}
+
+      const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `typing_backup_${currentUser}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      flashSaveIndicator("📦 バックアップファイルを書き出しました！");
+    }
+
+    function importUserData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.app !== "TypingGameUltimate" || !parsed.data) {
+            alert("正しいバックアップファイルではありません。");
+            return;
+          }
+
+          const prefix = getUserPrefix();
+          Object.keys(parsed.data).forEach(subKey => {
+            try {
+              localStorage.setItem(prefix + subKey, parsed.data[subKey]);
+            } catch (err) {}
+          });
+
+          reloadAllUserData();
+          flashSaveIndicator("✅ データを復元しました！");
+          alert(`「${currentUser}」のデータとして復元が完了しました！`);
+        } catch (err) {
+          alert("ファイルの読み込みに失敗しました。");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    function startFromLobby() {
+      if (isCountingDown) return;
+      getAudioCtx(); // ユーザー操作タイミングで音声コンテキストを有効化
+      isInLobby = false;
+      document.getElementById("lobbyScreen").style.display = "none";
+      document.getElementById("gameScreen").style.display = "block";
+      prepareGame();
+    }
+
+    function returnToLobby() {
+      clearInterval(timer);
+      clearInterval(countdownTimer);
+      clearInterval(kpmTimer);
+      isPlaying = false;
+      isCountingDown = false;
+      isInLobby = true;
+
+      countdownOverlay.style.display = "none";
+      resultOverlay.style.display = "none";
+      streakBadge.classList.remove("visible");
+
+      document.getElementById("gameScreen").style.display = "none";
+      document.getElementById("lobbyScreen").style.display = "block";
+      loadRanking();
+    }
+
+    const DEFAULT_CUSTOM_SETS = [
+      {
+        id: "set_default_1",
+        name: "マイリスト1（基本）",
+        time: 60,
+        words: [
+          { display: "東京2026年！", reading: "とうきょう2026ねん！" },
+          { display: "タイピング練習。", reading: "たいぴんぐれんしゅう。" },
+          { display: "カレーライス100円", reading: "かれーらいす100えん" }
+        ]
+      },
+      {
+        id: "set_default_2",
+        name: "マイリスト2（英単語・記号）",
+        time: 45,
+        words: [
+          { display: "Apple / りんご", reading: "apple/りんご" },
+          { display: "Google検索！", reading: "googleけんさく！" },
+          { display: "Level 99", reading: "level99" }
+        ]
+      }
+    ];
+
+    let customSets = loadCustomSets();
+    let activeCustomSetId = loadActiveCustomSetId();
+    let editingCustomIndex = -1;
+
+    function loadCustomSets() {
+      const key = getUserPrefix() + "custom-sets";
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (Array.isArray(saved) && saved.length > 0) {
+          return saved;
+        }
+      } catch (e) {}
+
+      const initial = JSON.parse(JSON.stringify(DEFAULT_CUSTOM_SETS));
+      try {
+        localStorage.setItem(key, JSON.stringify(initial));
+      } catch (e) {}
+      return initial;
+    }
+
+    function loadActiveCustomSetId() {
+      const key = getUserPrefix() + "active-set-id";
+      try {
+        const savedId = localStorage.getItem(key);
+        if (savedId && customSets.some(s => s.id === savedId)) {
+          return savedId;
+        }
+      } catch (e) {}
+      return customSets[0].id;
+    }
+
+    function saveCustomSets() {
+      try {
+        localStorage.setItem(getUserPrefix() + "custom-sets", JSON.stringify(customSets));
+        localStorage.setItem(getUserPrefix() + "active-set-id", activeCustomSetId);
+      } catch (e) {}
+      flashSaveIndicator();
+    }
+
+    function getCurrentCustomSet() {
+      return customSets.find(s => s.id === activeCustomSetId) || customSets[0];
+    }
+
+    function syncCustomModeFromActiveSet() {
+      const currentSet = getCurrentCustomSet();
+      MODES.custom.name = `MY単語: ${currentSet.name}`;
+      MODES.custom.time = currentSet.time;
+      MODES.custom.words = currentSet.words;
+
+      document.getElementById("customModeBtn").textContent = `✏️ ${currentSet.name} (${currentSet.time}秒)`;
+      document.getElementById("customTimeInput").value = currentSet.time;
+
+      if (currentMode === "custom") {
+        if (!isPlaying && !isCountingDown) {
+          timeLeft = currentSet.time;
+          timeEl.textContent = timeLeft;
+        }
+        document.getElementById("rankModeTag").textContent = `[ ${MODES.custom.name} ]`;
+        document.getElementById("lobbyRankTitle").textContent = `🏆 ハイスコア [ ${MODES.custom.name} ]`;
+        loadRanking();
+      }
+    }
+
+    function renderCustomSetSelect() {
+      const selectEl = document.getElementById("customSetSelect");
+      selectEl.innerHTML = "";
+      customSets.forEach(set => {
+        const opt = document.createElement("option");
+        opt.value = set.id;
+        opt.textContent = `${set.name} (${set.words.length}語)`;
+        opt.selected = (set.id === activeCustomSetId);
+        selectEl.appendChild(opt);
+      });
+    }
+
+    function resetEditState() {
+      editingCustomIndex = -1;
+      const addBtn = document.getElementById("customAddBtn");
+      addBtn.textContent = "＋ 追加";
+      addBtn.style.background = "";
+      addBtn.style.color = "";
+      document.getElementById("customDisplayInput").value = "";
+      document.getElementById("customReadingInput").value = "";
+      document.getElementById("customError").textContent = "";
+    }
+
+    function switchCustomSet(setId) {
+      activeCustomSetId = setId;
+      saveCustomSets();
+      resetEditState();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+      renderCustomWords();
+    }
+
+    function createNewCustomSet() {
+      const nextNum = customSets.length + 1;
+      const inputName = prompt("新しい単語セットの名前を入力してください：", `マイリスト${nextNum}`);
+      if (inputName === null) return;
+
+      const trimmedName = inputName.trim() || `マイリスト${nextNum}`;
+      const newSet = {
+        id: "set_" + Date.now(),
+        name: trimmedName,
+        time: 60,
+        words: [
+          { display: "新しい単語", reading: "あたらしいたんご" }
+        ]
+      };
+
+      customSets.push(newSet);
+      activeCustomSetId = newSet.id;
+      saveCustomSets();
+      resetEditState();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+      renderCustomWords();
+    }
+
+    function renameCurrentCustomSet() {
+      const currentSet = getCurrentCustomSet();
+      const inputName = prompt("単語セットの新しい名前を入力してください：", currentSet.name);
+      if (inputName === null) return;
+
+      const trimmedName = inputName.trim();
+      if (!trimmedName) return;
+
+      currentSet.name = trimmedName;
+      saveCustomSets();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+    }
+
+    function deleteCurrentCustomSet() {
+      const errorEl = document.getElementById("customError");
+      if (customSets.length <= 1) {
+        errorEl.textContent = "※ 最低1つは単語セットを残す必要があります。";
+        return;
+      }
+
+      const currentSet = getCurrentCustomSet();
+      if (!confirm(`単語セット「${currentSet.name}」を削除しますか？`)) {
+        return;
+      }
+
+      const idx = customSets.findIndex(s => s.id === activeCustomSetId);
+      customSets.splice(idx, 1);
+      activeCustomSetId = customSets[0].id;
+      saveCustomSets();
+      resetEditState();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+      renderCustomWords();
+    }
+
+    function updateCustomTime() {
+      const inputEl = document.getElementById("customTimeInput");
+      let val = parseInt(inputEl.value, 10);
+
+      if (isNaN(val) || val < 10) val = 10;
+      if (val > 300) val = 300;
+
+      const currentSet = getCurrentCustomSet();
+      currentSet.time = val;
+      saveCustomSets();
+      syncCustomModeFromActiveSet();
+    }
+
+    function handleCustomTimeKey(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        updateCustomTime();
+        e.target.blur();
+      }
+    }
+
+    function renderCustomWords() {
+      const listEl = document.getElementById("customWordList");
+      const currentSet = getCurrentCustomSet();
+      listEl.innerHTML = "";
+
+      currentSet.words.forEach((item, index) => {
+        const chip = document.createElement("div");
+        chip.className = (index === editingCustomIndex) ? "word-chip editing" : "word-chip";
+        const subText = (item.display !== item.reading) ? `<small>(${item.reading})</small>` : "";
+        chip.innerHTML = `<span title="クリックして編集" onclick="editCustomWord(${index})">${item.display} ${subText}</span><button title="削除" onclick="removeCustomWord(${index})">×</button>`;
+        listEl.appendChild(chip);
+      });
+    }
+
+    function editCustomWord(index) {
+      const currentSet = getCurrentCustomSet();
+      const item = currentSet.words[index];
+      if (!item) return;
+
+      editingCustomIndex = index;
+      const displayInput = document.getElementById("customDisplayInput");
+      const readingInput = document.getElementById("customReadingInput");
+      const addBtn = document.getElementById("customAddBtn");
+
+      displayInput.value = item.display;
+      readingInput.value = item.reading;
+      addBtn.textContent = "✔ 更新";
+      addBtn.style.background = "#eab308";
+      addBtn.style.color = "#020617";
+
+      document.getElementById("customError").textContent = "※ 編集中：直したら Enter か「✔ 更新」を押してください";
+      renderCustomWords();
+      readingInput.focus();
+      readingInput.select();
+    }
+
+    function addCustomWord() {
+      const displayInput = document.getElementById("customDisplayInput");
+      const readingInput = document.getElementById("customReadingInput");
+      const addBtn = document.getElementById("customAddBtn");
+      const errorEl = document.getElementById("customError");
+      const currentSet = getCurrentCustomSet();
+
+      const displayVal = displayInput.value.trim();
+      let readingVal = readingInput.value.trim() || displayVal;
+
+      if (!displayVal) {
+        errorEl.textContent = "「表示文字」を入力してください。";
+        return;
+      }
+
+      readingVal = normalizeReading(readingVal);
+
+      if (!/^[ぁ-んァ-ヶー0-9a-zA-Z、。！？・,.!?/-]+$/.test(readingVal)) {
+        errorEl.textContent = "※ 右側の「ふりがな」欄は、ひらがな・カタカナ・数字・句読点（、。！？）で入力してください。";
+        return;
+      }
+
+      if (editingCustomIndex !== -1) {
+        currentSet.words[editingCustomIndex] = { display: displayVal, reading: readingVal };
+        editingCustomIndex = -1;
+        addBtn.textContent = "＋ 追加";
+        addBtn.style.background = "";
+        addBtn.style.color = "";
+      } else {
+        if (currentSet.words.some(w => w.display === displayVal && w.reading === readingVal)) {
+          errorEl.textContent = "その単語はすでに登録されています。";
+          return;
+        }
+        currentSet.words.push({ display: displayVal, reading: readingVal });
+      }
+
+      errorEl.textContent = "";
+      saveCustomSets();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+      renderCustomWords();
+      displayInput.value = "";
+      readingInput.value = "";
+      displayInput.focus();
+    }
+
+    function removeCustomWord(index) {
+      const errorEl = document.getElementById("customError");
+      const currentSet = getCurrentCustomSet();
+
+      if (currentSet.words.length <= 1) {
+        errorEl.textContent = "※ 最低1つは単語セットを残す必要があります。";
+        return;
+      }
+
+      if (editingCustomIndex === index) {
+        resetEditState();
+      } else if (editingCustomIndex > index) {
+        editingCustomIndex--;
+      }
+
+      errorEl.textContent = "";
+      currentSet.words.splice(index, 1);
+      saveCustomSets();
+      syncCustomModeFromActiveSet();
+      renderCustomSetSelect();
+      renderCustomWords();
+    }
+
+    function handleDisplayInputKey(e) {
+      if (e.key === "ArrowRight" && e.target.selectionStart === e.target.value.length) {
+        e.preventDefault();
+        const readingEl = document.getElementById("customReadingInput");
+        readingEl.focus();
+        readingEl.select();
+        return;
+      }
+
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        const readingEl = document.getElementById("customReadingInput");
+        if (readingEl.value.trim() !== "") {
+          addCustomWord();
+        } else {
+          readingEl.focus();
+          readingEl.select();
+        }
+      }
+    }
+
+    function handleReadingInputKey(e) {
+      if (e.key === "ArrowLeft" && e.target.selectionStart === 0) {
+        e.preventDefault();
+        const displayEl = document.getElementById("customDisplayInput");
+        displayEl.focus();
+        displayEl.select();
+        return;
+      }
+
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        addCustomWord();
+      }
+    }
+
+    const MODES = {
+      easy: {
+        name: "かんたんモード",
+        time: 30,
+        multiplier: 0.5,
+        words: [
+          { display: "りんご", reading: "りんご" }, { display: "キウイ", reading: "きうい" }, { display: "チョコ", reading: "ちょこ" }, { display: "椅子", reading: "いす" },{ display: "机", reading: "つくえ" },
+          { display: "みかん", reading: "みかん" },
+          { display: "ぶどう", reading: "ぶどう" },
+          { display: "スイカ", reading: "すいか" },
+          { display: "バナナ", reading: "ばなな" },
+          { display: "ねこ", reading: "ねこ" },
+          { display: "いぬ", reading: "いぬ" },
+          { display: "うさぎ", reading: "うさぎ" },
+          { display: "パンダ", reading: "ぱんだ" },
+          { display: "コアラ", reading: "こあら" },
+          { display: "空", reading: "そら" },
+          { display: "海", reading: "うみ" },
+          { display: "山", reading: "やま" },
+          { display: "川", reading: "かわ" },
+          { display: "花", reading: "はな" },
+          { display: "満点", reading: "まんてん" },
+          { display: "小判", reading: "こばん" },
+          { display: "鉄板", reading: "てっぱん" },
+          { display: "はい。", reading: "はい。" },
+          { display: "なぜ？", reading: "なぜ？" }
+        ]
+      },
+      normal: {
+        name: "ふつうモード",
+        time: 60,
+        multiplier: 1,
+        words: [
+          { display: "写真", reading: "しゃしん" },
+          { display: "茶碗", reading: "ちゃわん" },
+          { display: "電車", reading: "でんしゃ" },
+          { display: "自転車", reading: "じてんしゃ" },
+          { display: "教室", reading: "きょうしつ" },
+          { display: "学校", reading: "がっこう" },
+          { display: "新聞", reading: "しんぶん" },
+          { display: "音楽", reading: "おんがく" },
+          { display: "サッカー", reading: "さっかー" },
+          { display: "コーヒー", reading: "こーひー" },
+          { display: "カレーライス", reading: "かれーらいす" },
+          { display: "消防車", reading: "しょうぼうしゃ" },
+          { display: "郵便局", reading: "ゆうびんきょく" },
+          { display: "今年とは", reading: "ことしとは" },
+          { display: "一年中", reading: "いちねんじゅう" },
+          { display: "こんにちは！", reading: "こんにちは！" },
+          { display: "ありがとう", reading: "ありがとう" },
+          { display: "大丈夫？", reading: "だいじょうぶ？" },
+          { display: "東京、大阪", reading: "とうきょう、おおさか" }
+        ]
+      },
+      hard: {
+        name: "むずかしいモード",
+        time: 45,
+        multiplier: 1.5,
+        words: [
+          { display: "救急車", reading: "きゅうきゅうしゃ" },
+          { display: "新幹線", reading: "しんかんせん" },
+          { display: "飛行機雲", reading: "ひこうきぐも" },
+          { display: "宇宙飛行士", reading: "うちゅうひこうし" },
+          { display: "プログラミング", reading: "ぷろぐらみんぐ" },
+          { display: "コンピューター", reading: "こんぴゅーたー" },
+          { display: "スマートフォン", reading: "すまーとふぉん" },
+          { display: "チョコレートケーキ", reading: "ちょこれーとけーき" },
+          { display: "アイスクリーム", reading: "あいすくりーむ" },
+          { display: "一生懸命", reading: "いっしょうけんめい" },
+          { display: "出張旅行", reading: "しゅっちょうりょこう" },
+          { display: "旅行会社", reading: "りょこうがいしゃ" },
+          { display: "戦国時代", reading: "せんごくじだい" },
+          { display: "天気予報", reading: "てんきよほう" },
+          { display: "千円札", reading: "せんえんさつ" },
+          { display: "永遠時間営業", reading: "えいえんじかんえいぎょう" },
+          { display: "気合いだ気合い", reading: "きあいだきあい" },
+          { display: "急がば回れ", reading: "いそがばまわれ。" },
+          { display: "嘘か真か？", reading: "うそかまことか？" },
+          { display: "犬、猿、雉", reading: "いぬ、さる、きじ。" }
+        ]
+      },
+      custom: {
+        name: "MY単語モード",
+        time: 60,
+        multiplier: 1,
+        words: []
+      }
+    };
+
+    let currentMode = "normal";
+
+    function selectMode(mode) {
+      if (isPlaying || isCountingDown) return;
+      currentMode = mode;
+      playTone(600, "sine", 0.06, 0.12);
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+
+      const customPanel = document.getElementById("customPanel");
+      customPanel.style.display = (mode === "custom") ? "block" : "none";
+      if (mode === "custom") {
+        syncCustomModeFromActiveSet();
+        renderCustomSetSelect();
+        renderCustomWords();
+      }
+
+      timeLeft = MODES[currentMode].time;
+      timeEl.textContent = timeLeft;
+      document.getElementById("rankModeTag").textContent = `[ ${MODES[currentMode].name} ]`;
+      document.getElementById("lobbyRankTitle").textContent = `🏆 ハイスコア [ ${MODES[currentMode].name} ]`;
+      updateStatus();
+      loadRanking();
+    }
+
+    const canvas = document.getElementById("fireworksCanvas");
+    const ctx = canvas.getContext("2d");
+    const screenFlash = document.getElementById("screenFlash");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const neonColors = [
+      "#00ffff", "#ffd700", "#ff00ff", "#22c55e", "#ff4500", "#38bdf8", "#ffffff"
+    ];
+
+    function createFirework(x, y, count = 25, power = 6) {
+      if (particles.length > 300) {
+        particles.splice(0, particles.length - 300);
+      }
+
+      const baseColor = neonColors[Math.floor(Math.random() * neonColors.length)];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+        const speed = (Math.random() * 0.6 + 0.4) * power;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: Math.random() * 0.02 + 0.015,
+          color: Math.random() > 0.3 ? baseColor : neonColors[Math.floor(Math.random() * neonColors.length)],
+          size: Math.random() * 3.5 + 2
+        });
+      }
+    }
+
+    function launchSideFireworks(isBonus) {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      if (isBonus) {
+        createFirework(w * 0.12, h * (0.25 + Math.random() * 0.2), 55, 11);
+        createFirework(w * 0.88, h * (0.25 + Math.random() * 0.2), 55, 11);
+        setTimeout(() => {
+          createFirework(w * 0.18, h * (0.4 + Math.random() * 0.2), 45, 9);
+          createFirework(w * 0.82, h * (0.4 + Math.random() * 0.2), 45, 9);
+        }, 120);
+      } else {
+        createFirework(w * 0.12, h * (0.3 + Math.random() * 0.35), 14, 5);
+        createFirework(w * 0.88, h * (0.3 + Math.random() * 0.35), 14, 5);
+      }
+    }
+
+    function launchMilestoneEffect(milestoneScore) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const isMega = (milestoneScore % 500 === 0);
+
+      SFX.milestone(isMega);
+
+      screenFlash.classList.remove("flash-active", "flash-mega");
+      void screenFlash.offsetWidth;
+      screenFlash.classList.add(isMega ? "flash-mega" : "flash-active");
+
+      const banner = document.createElement("div");
+      banner.className = isMega ? "milestone-banner mega" : "milestone-banner";
+      banner.textContent = isMega
+        ? `👑 ${milestoneScore} PTS LEGEND!! 👑`
+        : `🎊 ${milestoneScore} PTS BREAK!! 🎊`;
+      document.body.appendChild(banner);
+      setTimeout(() => banner.remove(), isMega ? 2000 : 1400);
+
+      if (isMega) {
+        for (let i = 0; i < 12; i++) {
+          setTimeout(() => {
+            const rx = w * (0.1 + Math.random() * 0.8);
+            const ry = h * (0.15 + Math.random() * 0.55);
+            createFirework(rx, ry, 95, 17);
+          }, i * 110);
+        }
+      } else {
+        const spots = [
+          [w * 0.15, h * 0.25],
+          [w * 0.85, h * 0.25],
+          [w * 0.50, h * 0.20],
+          [w * 0.25, h * 0.50],
+          [w * 0.75, h * 0.50]
+        ];
+        spots.forEach((pos, idx) => {
+          setTimeout(() => {
+            createFirework(pos[0], pos[1], 80, 15);
+          }, idx * 110);
+        });
+      }
+    }
+
+    async function finishGameEffect() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      SFX.finish();
+
+      screenFlash.classList.remove("flash-active", "flash-mega");
+      void screenFlash.offsetWidth;
+      screenFlash.classList.add("flash-mega");
+
+      for (let i = 0; i < 8; i++) {
+        setTimeout(() => {
+          const rx = w * (0.15 + Math.random() * 0.7);
+          const ry = h * (0.15 + Math.random() * 0.5);
+          createFirework(rx, ry, 85, 15);
+        }, i * 160);
+      }
+
+      let rankLetter = "C";
+      if (score >= 600) rankLetter = "S";
+      else if (score >= 350) rankLetter = "A";
+      else if (score >= 150) rankLetter = "B";
+
+      const isNewRecord = await saveRanking();
+      const acc = total === 0 ? 100 : Math.round((correct / total) * 100);
+      const finalKpm = calcKpm();
+
+      document.getElementById("resultRank").textContent = rankLetter;
+      document.getElementById("resultScore").textContent = score;
+      document.getElementById("resultKpm").textContent = finalKpm + " 打/分";
+      document.getElementById("resultMaxPerfect").textContent = maxPerfectStreak + "連続";
+      document.getElementById("resultAcc").textContent = acc + "%";
+      document.getElementById("resultMiss").textContent = miss;
+      document.getElementById("newRecordBadge").style.display = isNewRecord ? "block" : "none";
+
+      resultOverlay.style.display = "flex";
+    }
+
+    function closeResultAndRetry() {
+      resultOverlay.style.display = "none";
+      prepareGame();
+    }
+
+    function animateFireworks() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.12;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animateFireworks);
+    }
+    animateFireworks();
+
+    const ROMA = {
+      "きゃ": ["kya"], "きゅ": ["kyu"], "きょ": ["kyo"],
+      "ぎゃ": ["gya"], "ぎゅ": ["gyu"], "ぎょ": ["gyo"],
+      "しゃ": ["sha", "sya"], "しゅ": ["shu", "syu"], "しょ": ["sho", "syo"],
+      "じゃ": ["ja", "jya", "zya"], "じゅ": ["ju", "jyu", "zyu"], "じょ": ["jo", "jyo", "zyo"],
+      "ちゃ": ["cha", "tya"], "ちゅ": ["chu", "tyu"], "ちょ": ["cho", "tyo"],
+      "にゃ": ["nya"], "にゅ": ["nyu"], "にょ": ["nyo"],
+      "ひゃ": ["hya"], "ひゅ": ["hyu"], "ひょ": ["hyo"],
+      "みゃ": ["mya"], "みゅ": ["myu"], "みょ": ["myo"],
+      "りゃ": ["rya"], "りゅ": ["ryu"], "りょ": ["ryo"],
+      "びゃ": ["bya"], "びゅ": ["byu"], "びょ": ["byo"],
+      "ぴゃ": ["pya"], "ぴゅ": ["pyu"], "ぴょ": ["pyo"],
+
+      "ふぁ": ["fa", "fwa", "huxa", "hula"],
+      "ふぃ": ["fi", "fwi", "huxi", "huli"],
+      "ふぇ": ["fe", "fwe", "huxe", "hule"],
+      "ふぉ": ["fo", "fwo", "huxo", "hulo"],
+      "てぃ": ["ti", "thi", "texi", "teli"],
+      "でぃ": ["di", "dhi", "dexi", "deli"],
+      "うぃ": ["wi", "uxi", "uli"],
+      "うぇ": ["we", "uxe", "ule"],
+      "うぉ": ["wo", "uxo", "ulo"],
+      "ちぇ": ["che", "tye", "tixe", "tile"],
+      "しぇ": ["she", "sye", "sixe", "sile"],
+      "じぇ": ["je", "jye", "zye", "zixe", "zile"],
+
+      "あ": ["a"], "い": ["i"], "う": ["u"], "え": ["e"], "お": ["o"],
+      "か": ["ka"], "き": ["ki"], "く": ["ku"], "け": ["ke"], "こ": ["ko"],
+      "が": ["ga"], "ぎ": ["gi"], "ぐ": ["gu"], "げ": ["ge"], "ご": ["go"],
+      "さ": ["sa"], "し": ["shi", "si"], "す": ["su"], "せ": ["se"], "そ": ["so"],
+      "ざ": ["za"], "じ": ["ji", "zi"], "ず": ["zu"], "ぜ": ["ze"], "ぞ": ["zo"],
+      "た": ["ta"], "ち": ["chi", "ti"], "つ": ["tsu", "tu"], "て": ["te"], "と": ["to"],
+      "だ": ["da"], "で": ["de"], "ど": ["do"],
+      "な": ["na"], "に": ["ni"], "ぬ": ["nu"], "ね": ["ne"], "の": ["no"],
+      "は": ["ha"], "ひ": ["hi"], "ふ": ["fu", "hu"], "へ": ["he"], "ほ": ["ho"],
+      "ば": ["ba"], "び": ["bi"], "ぶ": ["bu"], "べ": ["be"], "ぼ": ["bo"],
+      "ぱ": ["pa"], "ぴ": ["pi"], "ぷ": ["pu"], "ぺ": ["pe"], "ぽ": ["po"],
+      "ま": ["ma"], "み": ["mi"], "む": ["mu"], "め": ["me"], "も": ["mo"],
+      "や": ["ya"], "ゆ": ["yu"], "よ": ["yo"],
+      "ら": ["ra"], "り": ["ri"], "る": ["ru"], "れ": ["re"], "ろ": ["ro"],
+      "わ": ["wa"], "を": ["wo", "o"],
+
+      "、": [","],
+      "。": ["."],
+      "！": ["!"],
+      "？": ["?"],
+      "・": ["/"],
+      ",": [","],
+      ".": ["."],
+      "!": ["!"],
+      "?": ["?"],
+      "/": ["/"]
+    };
+
+    function normalizeReading(str) {
+      return str
+        .replace(/[！-～]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
+        .replace(/[ァ-ヶ]/g, s => String.fromCharCode(s.charCodeAt(0) - 0x60))
+        .toLowerCase();
+    }
+
+    function buildCandidates(readingText) {
+      const word = normalizeReading(readingText);
+      let results = [""];
+
+      function append(arr) {
+        let next = [];
+        results.forEach(base => {
+          arr.forEach(add => {
+            next.push(base + add);
+          });
+        });
+        results = next;
+      }
+
+      for (let i = 0; i < word.length; i++) {
+        let two = word.substring(i, i + 2);
+
+        if (ROMA[two]) {
+          append(ROMA[two]);
+          i++;
+          continue;
+        }
+
+        let ch = word[i];
+
+        if (ch === "ん") {
+          const nextChar = word[i + 1];
+          if (!nextChar || "あいうえおやゆよなにぬねの".includes(nextChar)) {
+            append(["nn", "n'"]);
+          } else {
+            append(["n", "nn"]);
+          }
+          continue;
+        }
+
+        if (ch === "っ") {
+          let nextTwo = word.substring(i + 1, i + 3);
+          let list = ROMA[nextTwo] || ROMA[word[i + 1]];
+
+          if (list) {
+            const firstChars = [...new Set(list.map(item => item[0]))];
+            append([...firstChars, "xtu", "ltu", "xtsu", "ltsu"]);
+          }
+          continue;
+        }
+
+        if (ch === "ー") {
+          let nextResults = [];
+          results.forEach(r => {
+            const vowels = r.match(/[aiueo]/g);
+            if (vowels && vowels.length > 0) {
+              const lastVowel = vowels[vowels.length - 1];
+              nextResults.push(r + "-");
+              nextResults.push(r + lastVowel);
+            } else {
+              nextResults.push(r + "-");
+            }
+          });
+          results = nextResults;
+          continue;
+        }
+
+        if (/^[0-9a-z-]$/.test(ch)) {
+          append([ch]);
+          continue;
+        }
+
+        if (ROMA[ch]) {
+          append(ROMA[ch]);
+        }
+      }
+
+      return [...new Set(results)];
+    }
+
+    function randomWordObj() {
+      const list = MODES[currentMode].words;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    let score = 0;
+    let nextMilestone = 100;
+    let perfectStreak = 0;
+    let maxPerfectStreak = 0;
+    let miss = 0;
+    let correct = 0;
+    let total = 0;
+    let wordMissed = false;
+
+    let timeLeft = 60;
+    let gameStartTime = 0;
+    let timer = null;
+    let countdownTimer = null;
+    let kpmTimer = null;
+
+    let currentWordObj = { display: "", reading: "" };
+    let currentAnswers = [];
+    let typedText = "";
+    let queue = [];
+
+    const jpWord = document.getElementById("jpWord");
+    const kanaReading = document.getElementById("kanaReading");
+    const guide = document.getElementById("guide");
+    const message = document.getElementById("message");
+    const scoreCard = document.getElementById("scoreCard");
+    const scoreEl = document.getElementById("score");
+    const timeCard = document.getElementById("timeCard");
+    const timeEl = document.getElementById("time");
+    const mainCard = document.getElementById("mainCard");
+    const streakBadge = document.getElementById("streakBadge");
+
+    function calcKpm() {
+      if (!gameStartTime || correct === 0) return 0;
+      const elapsedSec = (Date.now() - gameStartTime) / 1000;
+      if (elapsedSec < 0.5) return 0;
+      return Math.round((correct / elapsedSec) * 60);
+    }
+
+    function addScore(basePoints, isBonus = false, bonusLabel = "") {
+      const points = Math.ceil(basePoints * MODES[currentMode].multiplier);
+      score += points;
+      updateStatus();
+
+      if (score >= nextMilestone) {
+        let triggeredMilestone = nextMilestone;
+        while (score >= nextMilestone) {
+          if (nextMilestone % 500 === 0) {
+            triggeredMilestone = nextMilestone;
+          } else if (triggeredMilestone % 500 !== 0) {
+            triggeredMilestone = nextMilestone;
+          }
+          nextMilestone += 100;
+        }
+        launchMilestoneEffect(triggeredMilestone);
+      } else {
+        launchSideFireworks(isBonus);
+      }
+
+      scoreEl.classList.remove("score-pop");
+      void scoreEl.offsetWidth;
+      scoreEl.classList.add("score-pop");
+      setTimeout(() => {
+        scoreEl.classList.remove("score-pop");
+      }, 150);
+
+      const pop = document.createElement("div");
+      pop.className = isBonus ? "float-score bonus" : "float-score";
+      pop.textContent = isBonus
+        ? (bonusLabel || `🎆 +${points} BONUS!!`)
+        : `+${points}`;
+      scoreCard.appendChild(pop);
+
+      setTimeout(() => {
+        pop.remove();
+      }, isBonus ? 1000 : 750);
+
+      if (isBonus) {
+        mainCard.classList.remove("bonus-flash");
+        void mainCard.offsetWidth;
+        mainCard.classList.add("bonus-flash");
+        setTimeout(() => {
+          mainCard.classList.remove("bonus-flash");
+        }, 350);
+      }
+    }
+
+    function addTime(sec) {
+      const maxTime = MODES[currentMode].time;
+      SFX.timeBonus();
+
+      if (timeLeft >= maxTime) {
+        const pop = document.createElement("div");
+        pop.className = "float-time";
+        pop.textContent = "MAX!";
+        timeCard.appendChild(pop);
+        setTimeout(() => pop.remove(), 1000);
+        return;
+      }
+
+      const actualAdded = Math.min(sec, maxTime - timeLeft);
+      timeLeft += actualAdded;
+      timeEl.textContent = timeLeft;
+
+      timeEl.classList.remove("time-pop");
+      void timeEl.offsetWidth;
+      timeEl.classList.add("time-pop");
+      setTimeout(() => {
+        timeEl.classList.remove("time-pop");
+      }, 200);
+
+      const pop = document.createElement("div");
+      pop.className = "float-time";
+      pop.textContent = `⏱ +${actualAdded}s!`;
+      timeCard.appendChild(pop);
+
+      setTimeout(() => {
+        pop.remove();
+      }, 1000);
+    }
+
+    function updateStatus() {
+      scoreEl.textContent = score;
+      document.getElementById("perfect").textContent = `${perfectStreak}連続`;
+      document.getElementById("miss").textContent = miss;
+
+      const baseNextBonus = 10 + perfectStreak * 5;
+      const actualNextBonus = Math.ceil(baseNextBonus * MODES[currentMode].multiplier);
+      document.getElementById("bonusDisplay").textContent = `NEXT +${actualNextBonus}`;
+
+      if (perfectStreak >= 2 && isPlaying) {
+        streakBadge.textContent = `🔥 ${perfectStreak}連続パーフェクト中！ 🔥`;
+        streakBadge.classList.add("visible");
+      } else {
+        streakBadge.classList.remove("visible");
+      }
+
+      const acc = total === 0 ? 100 : Math.round((correct / total) * 100);
+      document.getElementById("accuracy").textContent = acc + "%";
+
+      document.getElementById("kpm").innerHTML =
+        `${calcKpm()}<span style="font-size:11px;">打/分</span>`;
+    }
+
+    // =========================================================================
+    // 🏆 ランキング機能（個人 + オンライン共通ランキング対応）
+    // =========================================================================
+    function getRankStorageKey() {
+      const prefix = getUserPrefix();
+      if (currentMode === "custom") {
+        return prefix + "ranking-custom-" + activeCustomSetId;
+      }
+      return prefix + "ranking-" + currentMode;
+    }
+
+    function getGlobalRankKey() {
+      if (currentMode === "custom") {
+        return "global-ranking-custom-" + activeCustomSetId;
+      }
+      return "global-ranking-" + currentMode;
+    }
+
+    function switchRankType(type) {
+      rankViewType = type;
+      document.getElementById("rankTabPersonal").classList.toggle("active", type === "personal");
+      document.getElementById("rankTabGlobal").classList.toggle("active", type === "global");
+      document.getElementById("resetRankBtn").style.display = (type === "personal") ? "inline-block" : "none";
+      loadRanking();
+    }
+
+    async function loadRanking() {
+      const container = document.getElementById("lobbyRankContainer");
+      const statusTag = document.getElementById("onlineStatusTag");
+      container.innerHTML = "";
+
+      if (rankViewType === "personal") {
+        statusTag.textContent = "";
+        const key = getRankStorageKey();
+        let rank = [];
+        try {
+          rank = JSON.parse(localStorage.getItem(key)) || [];
+        } catch (e) {}
+
+        for (let i = 0; i < 3; i++) {
+          const val = rank[i] !== undefined ? rank[i] + " PTS" : "- PTS";
+          const row = document.createElement("div");
+          row.className = "rank-row";
+          row.innerHTML = `<span>${i + 1}位: </span><span>${val}</span>`;
+          container.appendChild(row);
+
+          if (i === 0) document.getElementById("rank1").textContent = "1位 : " + (rank[0] !== undefined ? rank[0] : "---");
+          if (i === 1) document.getElementById("rank2").textContent = "2位 : " + (rank[1] !== undefined ? rank[1] : "---");
+          if (i === 2) document.getElementById("rank3").textContent = "3位 : " + (rank[2] !== undefined ? rank[2] : "---");
+        }
+      } else {
+        const gKey = getGlobalRankKey();
+        let list = [];
+
+        if (FIREBASE_DB_URL) {
+          statusTag.textContent = "🌐 オンライン共通ランキングに接続中...";
+          container.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:13px;">読み込み中...</div>`;
+          try {
+            const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, "");
+            const res = await fetch(`${cleanUrl}/rankings/${gKey}.json`);
+            const data = await res.json();
+            if (data) {
+              list = Object.values(data);
+            }
+            statusTag.textContent = "🌐 世界中のプレイヤーとリアルタイム共有中";
+          } catch (e) {
+            statusTag.textContent = "⚠️ オフライン（端末保存データを表示中）";
+            const globalDB = getGlobalRankDB();
+            list = globalDB[gKey] || [];
+          }
+          container.innerHTML = "";
+        } else {
+          statusTag.textContent = "💻 端末内ランキング（Firebase URL設定で世界公開に対応）";
+          const globalDB = getGlobalRankDB();
+          list = globalDB[gKey] || [];
+        }
+
+        // ユーザーごとの最高スコアで集約して上位5名を表示
+        const userBestMap = {};
+        list.forEach(entry => {
+          if (!entry || typeof entry.score !== "number") return;
+          if (!userBestMap[entry.name] || entry.score > userBestMap[entry.name].score) {
+            userBestMap[entry.name] = entry;
+          }
+        });
+
+        const topList = Object.values(userBestMap)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 5);
+
+        for (let i = 0; i < 5; i++) {
+          const item = topList[i];
+          const row = document.createElement("div");
+          row.className = "rank-row";
+          if (item) {
+            const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}位:`;
+            row.innerHTML = `<span>${medal} ${escapeHtml(item.name)}</span><span>${item.score} PTS</span>`;
+          } else {
+            row.innerHTML = `<span>${i + 1}位: ---</span><span>- PTS</span>`;
+          }
+          container.appendChild(row);
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function saveRanking() {
+      // 1. 個人レコード保存
+      const personalKey = getRankStorageKey();
+      let rank = [];
+      try {
+        rank = JSON.parse(localStorage.getItem(personalKey)) || [];
+      } catch (e) {}
+
+      const prevTop = rank[0] !== undefined ? rank[0] : -1;
+      const isNewRecord = score > 0 && score > prevTop;
+
+      rank.push(score);
+      rank.sort((a, b) => b - a);
+      rank = rank.slice(0, 3);
+      try {
+        localStorage.setItem(personalKey, JSON.stringify(rank));
+      } catch (e) {}
+
+      // 2. 共通ランキング保存（スコアが0より大きい場合）
+      if (score > 0) {
+        const gKey = getGlobalRankKey();
+        const playerName = (currentUser === "guest") ? "ゲスト" : currentUser;
+        const entry = {
+          name: playerName,
+          score: score,
+          date: Date.now()
+        };
+
+        // ローカル共通DBへ保存
+        const globalDB = getGlobalRankDB();
+        if (!globalDB[gKey]) globalDB[gKey] = [];
+        globalDB[gKey].push(entry);
+        saveGlobalRankDB(globalDB);
+
+        // Firebase URLが設定されていればオンラインにも送信
+        if (FIREBASE_DB_URL) {
+          try {
+            const cleanUrl = FIREBASE_DB_URL.replace(/\/$/, "");
+            await fetch(`${cleanUrl}/rankings/${gKey}.json`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(entry)
+            });
+          } catch (e) {}
+        }
+      }
+
+      flashSaveIndicator("🏆 ハイスコアを保存しました！");
+      await loadRanking();
+
+      return isNewRecord;
+    }
+
+    function resetCurrentRanking() {
+      if (confirm("現在のモードの個人ハイスコアをリセットしますか？")) {
+        const key = getRankStorageKey();
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {}
+        loadRanking();
+        flashSaveIndicator("🗑 個人記録をリセットしました");
+      }
+    }
+
+    function updateGuide() {
+      const roma = currentAnswers.find(c => c.startsWith(typedText)) || currentAnswers[0];
+      const len = typedText.length;
+
+      const typedPart = roma.substring(0, len);
+      const nextCharPart = roma.charAt(len);
+      const remainingPart = roma.substring(len + 1);
+
+      guide.innerHTML =
+        "<span class='correct'>" + typedPart + "</span>" +
+        "<span class='next-char'>" + nextCharPart + "</span>" +
+        "<span class='remaining'>" + remainingPart + "</span>";
+    }
+
+    function loadWord() {
+      currentWordObj = queue.shift();
+      queue.push(randomWordObj());
+
+      currentAnswers = buildCandidates(currentWordObj.reading);
+      typedText = "";
+      wordMissed = false;
+
+      jpWord.textContent = currentWordObj.display;
+      kanaReading.textContent = (currentWordObj.display !== currentWordObj.reading)
+        ? currentWordObj.reading
+        : "";
+
+      document.getElementById("next1").textContent = queue[0].display;
+      document.getElementById("next1Roma").textContent = "(" + buildCandidates(queue[0].reading)[0] + ")";
+
+      updateGuide();
+    }
+
+    function prepareGame() {
+      document.getElementById("customDisplayInput").blur();
+      document.getElementById("customReadingInput").blur();
+      document.getElementById("customTimeInput").blur();
+
+      resultOverlay.style.display = "none";
+      clearInterval(timer);
+      clearInterval(countdownTimer);
+      clearInterval(kpmTimer);
+      isPlaying = false;
+      isCountingDown = true;
+
+      score = 0;
+      nextMilestone = 100;
+      perfectStreak = 0;
+      maxPerfectStreak = 0;
+      miss = 0;
+      correct = 0;
+      total = 0;
+      gameStartTime = 0;
+      timeLeft = MODES[currentMode].time;
+      updateStatus();
+      timeEl.textContent = timeLeft;
+      jpWord.textContent = "準備して！";
+      kanaReading.textContent = "";
+      guide.textContent = "まもなくスタート...";
+      message.textContent = "";
+      document.getElementById("next1").textContent = "---";
+      document.getElementById("next1Roma").textContent = "";
+
+      let count = 3;
+      countdownOverlay.style.display = "flex";
+
+      function showCount(text, isGo = false) {
+        countdownOverlay.innerHTML = "";
+        const el = document.createElement("div");
+        el.className = isGo ? "countdown-num countdown-go" : "countdown-num";
+        el.textContent = text;
+        countdownOverlay.appendChild(el);
+        SFX.countdown(isGo);
+      }
+
+      showCount(count);
+      createFirework(canvas.width * 0.5, canvas.height * 0.5, 25, 7);
+
+      countdownTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          showCount(count);
+          createFirework(canvas.width * 0.5, canvas.height * 0.5, 30, 8);
+        } else if (count === 0) {
+          showCount("GO!!", true);
+          launchSideFireworks(true);
+          startGameMain();
+
+          setTimeout(() => {
+            countdownOverlay.style.display = "none";
+            isCountingDown = false;
+          }, 650);
+          clearInterval(countdownTimer);
+        }
+      }, 900);
+    }
+
+    function startGameMain() {
+      isPlaying = true;
+      gameStartTime = Date.now();
+
+      queue = [];
+      for (let i = 0; i < 2; i++) {
+        queue.push(randomWordObj());
+      }
+
+      message.textContent = "スタート！";
+      loadWord();
+
+      kpmTimer = setInterval(() => {
+        if (isPlaying) {
+          document.getElementById("kpm").innerHTML =
+            `${calcKpm()}<span style="font-size:11px;">打/分</span>`;
+        }
+      }, 500);
+
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+
+        if (timeLeft <= 5 && timeLeft > 0) {
+          playTone(950, "sine", 0.06, 0.12); // 残り5秒の警告ピッ音
+        }
+
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          clearInterval(kpmTimer);
+          isPlaying = false;
+          streakBadge.classList.remove("visible");
+          jpWord.textContent = "TIME UP!!";
+          kanaReading.textContent = "";
+          guide.textContent = "おつかれさまでした！";
+          message.textContent = "";
+          document.getElementById("next1").textContent = "---";
+          document.getElementById("next1Roma").textContent = "";
+          finishGameEffect();
+        }
+      }, 1000);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("authOverlay").style.display === "flex") {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeAuthModal();
+        }
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (!isInLobby) {
+          e.preventDefault();
+          returnToLobby();
+        }
+        return;
+      }
+
+      if (
+        document.activeElement.id === "customDisplayInput" ||
+        document.activeElement.id === "customReadingInput" ||
+        document.activeElement.id === "customTimeInput" ||
+        document.activeElement.id === "customSetSelect"
+      ) {
+        return;
+      }
+
+      if (isInLobby) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          startFromLobby();
+        }
+        return;
+      }
+
+      if (isCountingDown) {
+        if (e.key === " " || e.key === "Enter") e.preventDefault();
+        return;
+      }
+
+      if (resultOverlay.style.display === "flex") {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          closeResultAndRetry();
+        }
+        return;
+      }
+
+      if (!isPlaying) return;
+
+      if (e.key.length !== 1) return;
+
+      if (e.key === " " || e.key === "/") {
+        e.preventDefault();
+      }
+
+      let keyChar = e.key.toLowerCase();
+      if (e.code.startsWith("Key")) {
+        keyChar = e.code.slice(3).toLowerCase();
+      } else if (e.code.startsWith("Digit") && !e.shiftKey) {
+        keyChar = e.code.slice(5);
+      } else if (e.code.startsWith("Numpad") && e.code.length === 7) {
+        keyChar = e.code.slice(6);
+      } else if (e.code === "Minus" && !e.shiftKey) {
+        keyChar = "-";
+      } else if (e.code === "Comma" && !e.shiftKey) {
+        keyChar = ",";
+      } else if (e.code === "Period" && !e.shiftKey) {
+        keyChar = ".";
+      } else if (e.code === "Slash" && !e.shiftKey) {
+        keyChar = "/";
+      } else if (e.code === "Slash" && e.shiftKey) {
+        keyChar = "?";
+      } else if (e.code === "Digit1" && e.shiftKey) {
+        keyChar = "!";
+      } else if (e.code === "Digit7" && e.shiftKey) {
+        keyChar = "'";
+      }
+
+      const nextText = typedText + keyChar;
+
+      if (currentAnswers.includes(nextText)) {
+        correct++;
+        total++;
+
+        if (!wordMissed) {
+          perfectStreak++;
+          if (perfectStreak > maxPerfectStreak) {
+            maxPerfectStreak = perfectStreak;
+          }
+
+          SFX.perfect(perfectStreak);
+
+          const bonusPoints = 10 + (perfectStreak - 1) * 5;
+          const totalGain = 1 + bonusPoints;
+
+          const timeStep = (currentMode === "easy") ? 5 : 3;
+
+          if (perfectStreak >= timeStep && perfectStreak % timeStep === 0) {
+            addTime(1);
+            addScore(totalGain, true, `🔥 ${perfectStreak}連続PERFECT!`);
+            message.textContent = `🔥 ${perfectStreak}連続パーフェクト！ +1秒追加！`;
+          } else if (perfectStreak >= 2) {
+            addScore(totalGain, true, `🔥 ${perfectStreak}連続PERFECT!`);
+            message.textContent = `🔥 ${perfectStreak}連続パーフェクト！`;
+          } else {
+            addScore(totalGain, true, `✨ PERFECT!`);
+            message.textContent = `✨ 1連続パーフェクト！`;
+          }
+        } else {
+          SFX.type();
+          perfectStreak = 0;
+          addScore(1, false);
+          message.textContent = "✅ クリア！";
+        }
+
+        loadWord();
+        return;
+      }
+
+      const possible = currentAnswers.some(candidate =>
+        candidate.startsWith(nextText)
+      );
+
+      if (possible) {
+        SFX.type();
+        typedText = nextText;
+        correct++;
+        total++;
+        addScore(1, false);
+        updateGuide();
+        message.textContent = "";
+      } else {
+        SFX.miss();
+        perfectStreak = 0;
+        miss++;
+        total++;
+        wordMissed = true;
+        updateStatus();
+        message.textContent = "❌ ミス！";
+      }
+    });
+
+    updateSoundButtonUI();
+    updateAccountUI();
+    syncCustomModeFromActiveSet();
+    renderCustomSetSelect();
+    updateStatus();
+    loadRanking();
+  </script>
+</body>
+</html>
